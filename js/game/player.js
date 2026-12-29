@@ -67,6 +67,36 @@
       this.x = Math.min(Math.max(minX, nextX), maxX);
       this.y = Math.min(Math.max(minY, nextY), maxY);
 
+      if (worldBounds.walls) {
+        for (const wall of worldBounds.walls) {
+          const closestX = Math.max(wall.x, Math.min(this.x, wall.x + wall.width));
+          const closestY = Math.max(wall.y, Math.min(this.y, wall.y + wall.height));
+          const dx = this.x - closestX;
+          const dy = this.y - closestY;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq === 0) {
+            // Center is inside wall: push out along nearest edge
+            const leftPen = this.x - wall.x;
+            const rightPen = wall.x + wall.width - this.x;
+            const topPen = this.y - wall.y;
+            const bottomPen = wall.y + wall.height - this.y;
+            const minPen = Math.min(leftPen, rightPen, topPen, bottomPen);
+            if (minPen === leftPen) this.x = wall.x - this.radius;
+            else if (minPen === rightPen) this.x = wall.x + wall.width + this.radius;
+            else if (minPen === topPen) this.y = wall.y - this.radius;
+            else this.y = wall.y + wall.height + this.radius;
+            this.hitWall = true;
+          } else if (distSq < this.radius * this.radius) {
+            const dist = Math.sqrt(distSq);
+            const overlap = this.radius - dist;
+            this.x += (dx / dist) * overlap;
+            this.y += (dy / dist) * overlap;
+            this.hitWall = true;
+          }
+        }
+      }
+
       let aimX = 0;
       let aimY = 0;
       if (input.isKeyDown('KeyJ')) aimX -= 1;

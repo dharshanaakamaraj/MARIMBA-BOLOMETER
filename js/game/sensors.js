@@ -121,6 +121,83 @@
       ]);
     }
 
+    if (level.id === 3) {
+      return new SensorNetwork([
+        {
+          id: 'N1',
+          x: 180,
+          y: 740,
+          radius: 18,
+          pitchId: PITCH_BANDS[0].id,
+          color: PITCH_BANDS[0].color,
+          requires: [],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N2',
+          x: 520,
+          y: 740,
+          radius: 18,
+          pitchId: PITCH_BANDS[1].id,
+          color: PITCH_BANDS[1].color,
+          requires: ['N1'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N3',
+          x: 520,
+          y: 160,
+          radius: 18,
+          pitchId: PITCH_BANDS[2].id,
+          color: PITCH_BANDS[2].color,
+          requires: ['N2'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N4',
+          x: 860,
+          y: 160,
+          radius: 18,
+          pitchId: PITCH_BANDS[3].id,
+          color: PITCH_BANDS[3].color,
+          requires: ['N3'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N5',
+          x: 1160,
+          y: 740,
+          radius: 18,
+          pitchId: PITCH_BANDS[0].id,
+          color: PITCH_BANDS[0].color,
+          requires: ['N4'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'MASTER',
+          x: 1450,
+          y: 450,
+          radius: 24,
+          pitchId: PITCH_BANDS[2].id,
+          color: '#facc15',
+          requires: ['N5'],
+          activated: false,
+          flash: 0,
+          isMaster: true,
+        },
+      ]);
+    }
+
     const nodes = [
       {
         id: 'N1',

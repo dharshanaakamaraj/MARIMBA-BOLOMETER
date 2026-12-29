@@ -1,5 +1,15 @@
 (function (MB) {
   function createDampeners(level) {
+    if (level.dampeners) {
+      return level.dampeners.map((d, i) => ({
+        id: d.id ?? i + 1,
+        x: d.x,
+        y: d.y,
+        radius: d.radius ?? 24,
+        active: false,
+        absorbFlash: 0,
+      }));
+    }
     const w = level.width ?? MB.CONFIG.CANVAS_WIDTH;
     const h = level.height ?? MB.CONFIG.CANVAS_HEIGHT;
     return [
@@ -9,6 +19,9 @@
   }
 
   function createHazards(level) {
+    if (level.hazards) {
+      return level.hazards.map((h, i) => ({ ...h, id: h.id ?? i + 1 }));
+    }
     const w = level.width ?? MB.CONFIG.CANVAS_WIDTH;
     const h = level.height ?? MB.CONFIG.CANVAS_HEIGHT;
     return [
@@ -282,6 +295,22 @@
       w.alpha -= dt * 1.35;
 
       let absorbed = false;
+      if (state.level.walls) {
+        for (const wall of state.level.walls) {
+          if (
+            w.x + w.radius >= wall.x &&
+            w.x - w.radius <= wall.x + wall.width &&
+            w.y + w.radius >= wall.y &&
+            w.y - w.radius <= wall.y + wall.height
+          ) {
+            state.waves.splice(i, 1);
+            absorbed = true;
+            break;
+          }
+        }
+      }
+      if (absorbed) continue;
+
       for (const d of state.dampeners) {
         if (!d.active) continue;
         if (Math.hypot(w.x - d.x, w.y - d.y) <= w.radius + d.radius) {

@@ -35,6 +35,7 @@
         this._drawFloorTiles(state.level.width, state.level.height, theme);
       }
       this._drawUnstableTiles(state);
+      this._drawMazeWalls(state, theme);
       this._drawBars(state, theme);
       this._drawDampeners(state);
       this._drawHazards(state);
@@ -165,6 +166,31 @@
       ctx.globalAlpha = 0.25;
       ctx.lineWidth = 3;
       ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.restore();
+    }
+
+    _drawMazeWalls(state, theme) {
+      const { ctx } = this;
+      if (!state.level.walls) return;
+
+      ctx.save();
+      for (const wall of state.level.walls) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(wall.x + 6, wall.y + 8, wall.width, wall.height);
+
+        const wallGrad = ctx.createLinearGradient(wall.x, wall.y, wall.x + wall.width, wall.y);
+        wallGrad.addColorStop(0, '#2b1218');
+        wallGrad.addColorStop(0.5, '#3e1a22');
+        wallGrad.addColorStop(1, '#220e13');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+
+        ctx.strokeStyle = theme.accent;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(wall.x, wall.y, wall.width, wall.height);
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
     }
 

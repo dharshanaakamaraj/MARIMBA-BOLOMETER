@@ -82,18 +82,29 @@
   function createHeatSources(level) {
     const w = level.width ?? MB.CONFIG.CANVAS_WIDTH;
     const h = level.height ?? MB.CONFIG.CANVAS_HEIGHT;
-    return MB.PITCH_BANDS.map((band, i) => ({
-      id: i + 1,
-      x: Math.round(w * (0.2 + i * 0.2)),
-      y: Math.round(h * (i % 2 === 0 ? 0.26 : 0.78)),
-      radius: 22,
-      pitchId: band.id,
-      color: band.color,
-      revealed: false,
-      activated: false,
-      glow: 0,
-      wrongHitFlash: 0,
-    }));
+    return MB.PITCH_BANDS.map((band, i) => {
+      let x = Math.round(w * (0.2 + i * 0.2));
+      const y = Math.round(h * (i % 2 === 0 ? 0.26 : 0.78));
+      if (level.walls) {
+        for (const wall of level.walls) {
+          if (x + 22 >= wall.x && x - 22 <= wall.x + wall.width && y + 22 >= wall.y && y - 22 <= wall.y + wall.height) {
+            x = wall.x - 36;
+          }
+        }
+      }
+      return {
+        id: i + 1,
+        x,
+        y,
+        radius: 22,
+        pitchId: band.id,
+        color: band.color,
+        revealed: false,
+        activated: false,
+        glow: 0,
+        wrongHitFlash: 0,
+      };
+    });
   }
 
   function createInitialState(level, options = {}) {

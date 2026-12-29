@@ -368,7 +368,7 @@
         if (w.hitBars.has(`sn-${node.id}`)) continue;
         if (Math.hypot(w.x - node.x, w.y - node.y) <= w.radius + node.radius) {
           w.hitBars.add(`sn-${node.id}`);
-          const res = state.sensorNetwork.tryActivate(node.id, w.pitchId);
+          const res = state.sensorNetwork.tryActivate(node.id, w.pitchId, isOffBeat);
           if (res.ok) {
             state.lastMatchFeedback = res.exitUnlocked
               ? 'MASTER NODE ACTIVE // EXIT UNLOCKED'

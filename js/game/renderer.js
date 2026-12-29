@@ -340,11 +340,25 @@
         ctx.restore();
       }
 
+      const beatPhase = (state.elapsed / (state.beatInterval || 0.6)) % 1;
+      const isOffBeat = beatPhase >= 0.5;
+
       for (const node of net.nodes) {
         ctx.save();
         if (node.activated) {
           ctx.shadowColor = node.color;
           ctx.shadowBlur = 18;
+        } else if (
+          (node.beatWindow === 'on' && !isOffBeat) ||
+          (node.beatWindow === 'off' && isOffBeat)
+        ) {
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, node.radius + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = node.color;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
         }
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);

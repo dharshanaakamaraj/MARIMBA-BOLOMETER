@@ -16,7 +16,7 @@
       return node.requires.every((reqId) => this.nodeMap.get(reqId)?.activated);
     }
 
-    tryActivate(nodeId, pitchId) {
+    tryActivate(nodeId, pitchId, isOffBeat = false) {
       const node = this.nodeMap.get(nodeId);
       if (!node) return { ok: false, reason: 'NOT_FOUND' };
       if (node.activated) return { ok: false, reason: 'ALREADY_ACTIVE' };
@@ -29,6 +29,15 @@
       if (node.pitchId !== pitchId) {
         node.flash = 0.6;
         return { ok: false, reason: 'PITCH_MISMATCH' };
+      }
+
+      if (node.beatWindow === 'on' && isOffBeat) {
+        node.flash = 0.6;
+        return { ok: false, reason: 'BEAT_MISMATCH' };
+      }
+      if (node.beatWindow === 'off' && !isOffBeat) {
+        node.flash = 0.6;
+        return { ok: false, reason: 'BEAT_MISMATCH' };
       }
 
       node.activated = true;
@@ -191,6 +200,89 @@
           pitchId: PITCH_BANDS[2].id,
           color: '#facc15',
           requires: ['N5'],
+          activated: false,
+          flash: 0,
+          isMaster: true,
+        },
+      ]);
+    }
+
+    if (level.id === 4) {
+      return new SensorNetwork([
+        {
+          id: 'N1',
+          x: 240,
+          y: 350,
+          radius: 18,
+          pitchId: PITCH_BANDS[0].id,
+          color: PITCH_BANDS[0].color,
+          beatWindow: 'on',
+          requires: [],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N2',
+          x: 660,
+          y: 220,
+          radius: 18,
+          pitchId: PITCH_BANDS[1].id,
+          color: PITCH_BANDS[1].color,
+          beatWindow: 'off',
+          requires: ['N1'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N3',
+          x: 660,
+          y: 780,
+          radius: 18,
+          pitchId: PITCH_BANDS[2].id,
+          color: PITCH_BANDS[2].color,
+          beatWindow: 'on',
+          requires: ['N1'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N4',
+          x: 880,
+          y: 220,
+          radius: 18,
+          pitchId: PITCH_BANDS[3].id,
+          color: PITCH_BANDS[3].color,
+          beatWindow: 'off',
+          requires: ['N2'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N5',
+          x: 880,
+          y: 780,
+          radius: 18,
+          pitchId: PITCH_BANDS[0].id,
+          color: PITCH_BANDS[0].color,
+          beatWindow: 'on',
+          requires: ['N3'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'MASTER',
+          x: 1580,
+          y: 500,
+          radius: 24,
+          pitchId: PITCH_BANDS[2].id,
+          color: '#facc15',
+          beatWindow: 'off',
+          requires: ['N4', 'N5'],
           activated: false,
           flash: 0,
           isMaster: true,

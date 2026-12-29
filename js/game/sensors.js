@@ -44,6 +44,83 @@
     const h = level.height ?? 576;
     const PITCH_BANDS = MB.PITCH_BANDS;
 
+    if (level.id === 2) {
+      return new SensorNetwork([
+        {
+          id: 'N1',
+          x: 240,
+          y: 220,
+          radius: 18,
+          pitchId: PITCH_BANDS[0].id,
+          color: PITCH_BANDS[0].color,
+          requires: [],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N2',
+          x: 610,
+          y: 160,
+          radius: 18,
+          pitchId: PITCH_BANDS[1].id,
+          color: PITCH_BANDS[1].color,
+          requires: ['N1'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N3',
+          x: 610,
+          y: 520,
+          radius: 18,
+          pitchId: PITCH_BANDS[2].id,
+          color: PITCH_BANDS[2].color,
+          requires: ['N1'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N4',
+          x: 820,
+          y: 200,
+          radius: 18,
+          pitchId: PITCH_BANDS[3].id,
+          color: PITCH_BANDS[3].color,
+          requires: ['N2'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'N5',
+          x: 820,
+          y: 520,
+          radius: 18,
+          pitchId: PITCH_BANDS[0].id,
+          color: PITCH_BANDS[0].color,
+          requires: ['N3'],
+          activated: false,
+          flash: 0,
+          isMaster: false,
+        },
+        {
+          id: 'MASTER',
+          x: 1190,
+          y: 360,
+          radius: 24,
+          pitchId: PITCH_BANDS[1].id,
+          color: '#facc15',
+          requires: ['N4', 'N5'],
+          activated: false,
+          flash: 0,
+          isMaster: true,
+        },
+      ]);
+    }
+
     const nodes = [
       {
         id: 'N1',

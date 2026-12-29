@@ -36,6 +36,17 @@
   }
 
   function createUnstableTiles(level) {
+    if (level.bridges && level.bridges.length > 0) {
+      return level.bridges.map((b, i) => ({
+        id: b.id ?? i + 1,
+        x: b.x,
+        y: b.y,
+        width: b.width,
+        height: b.height,
+        state: 'intact',
+        timer: 2.0,
+      }));
+    }
     const w = level.width ?? MB.CONFIG.CANVAS_WIDTH;
     const h = level.height ?? MB.CONFIG.CANVAS_HEIGHT;
     const positions = [
@@ -203,6 +214,28 @@
         state.mode = 'failed';
         state.lastMatchFeedback = 'FLOOR COLLAPSED';
         events?.emit('level:failed', { reason: 'FLOOR_COLLAPSED', tile });
+        return;
+      }
+    }
+
+    if (state.level.platforms && state.level.platforms.length > 0) {
+      const px = state.player.x;
+      const py = state.player.y;
+      const onPlatform = state.level.platforms.some(
+        (p) => px >= p.x && px <= p.x + p.width && py >= p.y && py <= p.y + p.height
+      );
+      const onBridge = state.unstableTiles.some(
+        (t) =>
+          t.state !== 'collapsed' &&
+          px >= t.x &&
+          px <= t.x + t.width &&
+          py >= t.y &&
+          py <= t.y + t.height
+      );
+      if (!onPlatform && !onBridge) {
+        state.mode = 'failed';
+        state.lastMatchFeedback = 'FELL INTO VOID';
+        events?.emit('level:failed', { reason: 'VOID_CHASM' });
         return;
       }
     }

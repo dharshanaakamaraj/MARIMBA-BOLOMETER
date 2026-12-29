@@ -29,7 +29,11 @@
       ctx.save();
       ctx.translate(offset.x, offset.y);
       this._drawAmphitheater(state, theme);
-      this._drawFloorTiles(state.level.width, state.level.height, theme);
+      if (state.level.platforms) {
+        this._drawVoidAndPlatforms(state, theme);
+      } else {
+        this._drawFloorTiles(state.level.width, state.level.height, theme);
+      }
       this._drawUnstableTiles(state);
       this._drawBars(state, theme);
       this._drawDampeners(state);
@@ -94,6 +98,47 @@
         ctx.lineWidth = 2;
         ctx.strokeStyle = theme.stageRing;
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawVoidAndPlatforms(state, theme) {
+      const { ctx } = this;
+      const w = state.level.width;
+      const h = state.level.height;
+
+      // Deep void chasm backdrop
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 3, 12, 0.72)';
+      ctx.fillRect(0, 0, w, h);
+
+      // Suspended platforms with drop shadow & glowing edge
+      for (const p of state.level.platforms) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillRect(p.x + 8, p.y + 14, p.width, p.height);
+
+        const platGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.height);
+        platGrad.addColorStop(0, '#171530');
+        platGrad.addColorStop(1, '#0e0c20');
+        ctx.fillStyle = platGrad;
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let gx = p.x + 48; gx < p.x + p.width; gx += 48) {
+          ctx.moveTo(gx, p.y);
+          ctx.lineTo(gx, p.y + p.height);
+        }
+        for (let gy = p.y + 48; gy < p.y + p.height; gy += 48) {
+          ctx.moveTo(p.x, gy);
+          ctx.lineTo(p.x + p.width, gy);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.width, p.height);
       }
       ctx.restore();
     }

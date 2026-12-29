@@ -7,14 +7,19 @@ export class Player {
     this.radius = options.radius ?? 14;
     this.speed = options.speed ?? 210;
     this.pulseCooldown = 0;
+    this.fireCooldown = 0;
+    this.fireCooldownDuration = options.fireCooldownDuration ?? 0.22;
     this.isMoving = false;
     this.facingAngle = 0;
+    this.aimAngle = 0;
+    this.aimMode = 'mouse';
     this.animTime = 0;
     this.strikeAnim = 0;
+    this.malletSwing = 0;
     this.hitWall = false;
   }
 
-  update(dt, input, worldBounds, events) {
+  update(dt, input, worldBounds, events, camera) {
     let moveX = 0;
     let moveY = 0;
 
@@ -61,17 +66,55 @@ export class Player {
     this.x = Math.min(Math.max(minX, nextX), maxX);
     this.y = Math.min(Math.max(minY, nextY), maxY);
 
+    // Keyboard IJKL aiming
+    let aimX = 0;
+    let aimY = 0;
+    if (input.isKeyDown('KeyJ')) aimX -= 1;
+    if (input.isKeyDown('KeyL')) aimX += 1;
+    if (input.isKeyDown('KeyI')) aimY -= 1;
+    if (input.isKeyDown('KeyK')) aimY += 1;
+
+    if (aimX !== 0 || aimY !== 0) {
+      this.aimMode = 'keyboard';
+      this.aimAngle = Math.atan2(aimY, aimX);
+    } else if (input.pointer) {
+      const worldPtr = camera ? camera.screenToWorld(input.pointer.x, input.pointer.y) : input.pointer;
+      const dx = worldPtr.x - this.x;
+      const dy = worldPtr.y - this.y;
+      if (Math.hypot(dx, dy) > 2) {
+        this.aimMode = 'mouse';
+        this.aimAngle = Math.atan2(dy, dx);
+      }
+    }
+
     if (this.pulseCooldown > 0) {
       this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
     }
+    if (this.fireCooldown > 0) {
+      this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+    }
     if (this.strikeAnim > 0) {
       this.strikeAnim = Math.max(0, this.strikeAnim - dt * 4);
+    }
+    if (this.malletSwing > 0) {
+      this.malletSwing = Math.max(0, this.malletSwing - dt * 5);
     }
 
     if (input.wasKeyPressed('KeyE') && this.pulseCooldown <= 0) {
       this.pulseCooldown = 0.2;
       this.strikeAnim = 1;
       events?.emit('player:strike', { x: this.x, y: this.y });
+    }
+
+    const wantsFire = input.isKeyDown('Space') || input.pointer?.justPressed;
+    if (wantsFire && this.fireCooldown <= 0) {
+      this.fireCooldown = this.fireCooldownDuration;
+      this.malletSwing = 1;
+      events?.emit('player:fire', {
+        x: this.x,
+        y: this.y,
+        angle: this.aimAngle,
+      });
     }
   }
 }

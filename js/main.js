@@ -4,7 +4,7 @@ import { GameLoop } from './engine/loop.js';
 import { InputHandler } from './engine/input.js';
 import { Camera } from './engine/camera.js';
 import { LevelManager } from './game/levels.js';
-import { createInitialState, triggerBar, updateState } from './game/state.js';
+import { createInitialState, spawnThermalWave, triggerBar, updateState } from './game/state.js';
 import { Renderer } from './game/renderer.js';
 
 function init() {
@@ -57,6 +57,10 @@ function init() {
     camera.shake(2.5, 0.1);
   });
 
+  events.on('player:fire', ({ x, y, angle }) => {
+    spawnThermalWave(state, x, y, angle);
+  });
+
   events.on('player:strike', ({ x, y }) => {
     for (const bar of state.bars) {
       const cx = bar.x + bar.width / 2;
@@ -72,10 +76,6 @@ function init() {
     const num = Number(key);
     if (num >= 1 && num <= state.bars.length) {
       triggerBar(state, num - 1, events);
-    } else if (code === 'Space') {
-      for (let i = 0; i < state.bars.length; i++) {
-        triggerBar(state, i, events);
-      }
     } else if (code === 'KeyP') {
       state.mode = state.mode === 'paused' ? 'playing' : 'paused';
     } else if (code === 'KeyN') {

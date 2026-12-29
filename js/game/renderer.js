@@ -33,6 +33,7 @@ export class Renderer {
     this._drawWorldBounds(state.level.width, state.level.height, theme.accent);
     this._drawBars(state, theme, COLORS);
     this._drawPulses(state, theme);
+    this._drawWaves(state, theme);
     this._drawPlayer(state.player, theme, COLORS);
     ctx.restore();
 
@@ -146,6 +147,28 @@ export class Renderer {
     }
   }
 
+  _drawWaves(state, theme) {
+    const { ctx } = this;
+    for (const w of state.waves) {
+      ctx.save();
+      ctx.shadowColor = theme.barGlow;
+      ctx.shadowBlur = 12;
+      ctx.globalAlpha = Math.max(0, w.alpha);
+      ctx.strokeStyle = theme.barGlow;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, w.angle - 0.65, w.angle + 0.65);
+      ctx.stroke();
+
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius * 0.72, w.angle - 0.5, w.angle + 0.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   _drawPlayer(player, theme, COLORS) {
     const { ctx } = this;
     const pulse = Math.sin(player.animTime) * (player.isMoving ? 2.2 : 1.0);
@@ -173,12 +196,23 @@ export class Renderer {
     ctx.strokeStyle = COLORS.TEXT_PRIMARY;
     ctx.stroke();
 
-    // Directional indicator
-    const dirX = player.x + Math.cos(player.facingAngle) * (drawRadius - 4);
-    const dirY = player.y + Math.sin(player.facingAngle) * (drawRadius - 4);
+    // Mallet & aim indicator
+    const swingOffset = Math.sin(player.malletSwing * Math.PI) * 0.7;
+    const malletAngle = player.aimAngle + swingOffset;
+    const malletDist = drawRadius + 14;
+    const mx = player.x + Math.cos(malletAngle) * malletDist;
+    const my = player.y + Math.sin(malletAngle) * malletDist;
+
     ctx.beginPath();
-    ctx.arc(dirX, dirY, 3, 0, Math.PI * 2);
-    ctx.fillStyle = COLORS.TEXT_PRIMARY;
+    ctx.moveTo(player.x, player.y);
+    ctx.lineTo(mx, my);
+    ctx.strokeStyle = COLORS.TEXT_PRIMARY;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = theme.barGlow;
     ctx.fill();
     ctx.restore();
   }

@@ -26,7 +26,22 @@ export function createInitialState(level) {
     player,
     bars,
     pulses: [],
+    waves: [],
   };
+}
+
+export function spawnThermalWave(state, x, y, angle) {
+  const speed = 380;
+  state.waves.push({
+    x: x + Math.cos(angle) * 18,
+    y: y + Math.sin(angle) * 18,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    angle,
+    radius: 14,
+    alpha: 0.95,
+    hitBars: new Set(),
+  });
 }
 
 export function triggerBar(state, index, events) {
@@ -48,7 +63,7 @@ export function updateState(state, dt, input, camera, events) {
 
   state.elapsed += dt;
   state.timeRemaining = Math.max(0, state.timeRemaining - dt);
-  state.player.update(dt, input, state.level, events);
+  state.player.update(dt, input, state.level, events, camera);
   camera?.follow(state.player, dt);
 
   if (input.pointer.justPressed) {
@@ -82,6 +97,31 @@ export function updateState(state, dt, input, camera, events) {
     p.alpha -= dt * 1.4;
     if (p.alpha <= 0) {
       state.pulses.splice(i, 1);
+    }
+  }
+
+  for (let i = state.waves.length - 1; i >= 0; i--) {
+    const w = state.waves[i];
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    w.radius += dt * 42;
+    w.alpha -= dt * 1.35;
+
+    for (const bar of state.bars) {
+      if (w.hitBars.has(bar.index)) continue;
+      if (
+        w.x + w.radius >= bar.x &&
+        w.x - w.radius <= bar.x + bar.width &&
+        w.y + w.radius >= bar.y &&
+        w.y - w.radius <= bar.y + bar.height
+      ) {
+        w.hitBars.add(bar.index);
+        triggerBar(state, bar.index, events);
+      }
+    }
+
+    if (w.alpha <= 0) {
+      state.waves.splice(i, 1);
     }
   }
 }

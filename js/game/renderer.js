@@ -129,7 +129,7 @@ export class Renderer {
       ctx.fillStyle = COLORS.TEXT_PRIMARY;
       ctx.font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(bar.label, bar.x + bar.width / 2, y + bar.height - 14);
+      ctx.fillText(bar.pitchId ?? bar.label, bar.x + bar.width / 2, y + bar.height - 14);
     }
   }
 
@@ -150,11 +150,12 @@ export class Renderer {
   _drawWaves(state, theme) {
     const { ctx } = this;
     for (const w of state.waves) {
+      const waveColor = w.color ?? theme.barGlow;
       ctx.save();
-      ctx.shadowColor = theme.barGlow;
+      ctx.shadowColor = waveColor;
       ctx.shadowBlur = 12;
       ctx.globalAlpha = Math.max(0, w.alpha);
-      ctx.strokeStyle = theme.barGlow;
+      ctx.strokeStyle = waveColor;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(w.x, w.y, w.radius, w.angle - 0.65, w.angle + 0.65);
@@ -244,6 +245,36 @@ export class Renderer {
       w - 28,
       34
     );
+
+    // Pitch selector HUD
+    if (state.pitchSystem) {
+      const active = state.pitchSystem.getActivePitch();
+      let px = 28;
+      const py = 58;
+      ctx.textAlign = 'left';
+      for (let i = 0; i < state.pitchSystem.bands.length; i++) {
+        const band = state.pitchSystem.bands[i];
+        const isSelected = band.id === active.id;
+        ctx.fillStyle = isSelected ? band.color : 'rgba(19, 24, 34, 0.85)';
+        ctx.fillRect(px, py - 14, 118, 20);
+        ctx.strokeStyle = band.color;
+        ctx.lineWidth = isSelected ? 2 : 1;
+        ctx.strokeRect(px, py - 14, 118, 20);
+        ctx.fillStyle = isSelected ? '#0b0e14' : COLORS.TEXT_PRIMARY;
+        ctx.font = isSelected
+          ? 'bold 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+          : '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText(`${i + 1}:${band.label} ${band.freq.toFixed(2)}Hz`, px + 6, py);
+        px += 126;
+      }
+
+      if (state.lastMatchFeedback) {
+        ctx.textAlign = 'right';
+        ctx.fillStyle = state.lastMatchFeedback.startsWith('MATCH') ? '#34d399' : '#f43f5e';
+        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText(state.lastMatchFeedback, w - 28, py);
+      }
+    }
 
     if (state.mode === 'paused') {
       ctx.fillStyle = 'rgba(11, 14, 20, 0.65)';

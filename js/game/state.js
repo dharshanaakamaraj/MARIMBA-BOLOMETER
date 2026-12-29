@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { Player } from './player.js';
+import { PITCH_BANDS, PitchSystem } from './pitch.js';
 
 export function createInitialState(level) {
   const activeLevel = level ?? {
@@ -12,7 +13,10 @@ export function createInitialState(level) {
     createBars: null,
   };
 
-  const bars = activeLevel.createBars ? activeLevel.createBars() : [];
+  const bars = (activeLevel.createBars ? activeLevel.createBars() : []).map((bar, i) => ({
+    ...bar,
+    pitchId: bar.pitchId ?? PITCH_BANDS[i % PITCH_BANDS.length].id,
+  }));
   const player = new Player(activeLevel.spawn.x, activeLevel.spawn.y);
 
   return {
@@ -24,13 +28,18 @@ export function createInitialState(level) {
     bolometerTemp: 293.15,
     level: activeLevel,
     player,
+    pitchSystem: new PitchSystem(),
+    matchedHits: 0,
+    mismatchedHits: 0,
+    lastMatchFeedback: '',
     bars,
     pulses: [],
     waves: [],
   };
 }
 
-export function spawnThermalWave(state, x, y, angle) {
+export function spawnThermalWave(state, x, y, angle, pitch) {
+  const activePitch = pitch ?? state.pitchSystem.getActivePitch();
   const speed = 380;
   state.waves.push({
     x: x + Math.cos(angle) * 18,
@@ -38,6 +47,8 @@ export function spawnThermalWave(state, x, y, angle) {
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
     angle,
+    pitchId: activePitch.id,
+    color: activePitch.color,
     radius: 14,
     alpha: 0.95,
     hitBars: new Set(),
@@ -116,6 +127,14 @@ export function updateState(state, dt, input, camera, events) {
         w.y - w.radius <= bar.y + bar.height
       ) {
         w.hitBars.add(bar.index);
+        const isMatch = w.pitchId === bar.pitchId;
+        if (isMatch) {
+          state.matchedHits++;
+          state.lastMatchFeedback = `MATCH ${w.pitchId}`;
+        } else {
+          state.mismatchedHits++;
+          state.lastMatchFeedback = `MISS (${w.pitchId} ≠ ${bar.pitchId})`;
+        }
         triggerBar(state, bar.index, events);
       }
     }

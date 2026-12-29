@@ -58,7 +58,7 @@ function init() {
   });
 
   events.on('player:fire', ({ x, y, angle }) => {
-    spawnThermalWave(state, x, y, angle);
+    spawnThermalWave(state, x, y, angle, state.pitchSystem.getActivePitch());
   });
 
   events.on('player:strike', ({ x, y }) => {
@@ -74,8 +74,15 @@ function init() {
 
   input.onKeyPress((code, key) => {
     const num = Number(key);
-    if (num >= 1 && num <= state.bars.length) {
-      triggerBar(state, num - 1, events);
+    if (num >= 1 && num <= 4) {
+      state.pitchSystem.selectByIndex(num - 1);
+      events.emit('pitch:changed', state.pitchSystem.getActivePitch());
+    } else if (code === 'KeyQ') {
+      state.pitchSystem.cyclePrev();
+      events.emit('pitch:changed', state.pitchSystem.getActivePitch());
+    } else if (code === 'KeyE') {
+      state.pitchSystem.cycleNext();
+      events.emit('pitch:changed', state.pitchSystem.getActivePitch());
     } else if (code === 'KeyP') {
       state.mode = state.mode === 'paused' ? 'playing' : 'paused';
     } else if (code === 'KeyN') {

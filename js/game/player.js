@@ -5,8 +5,13 @@ export class Player {
     this.vx = 0;
     this.vy = 0;
     this.radius = options.radius ?? 14;
-    this.speed = options.speed ?? 260;
+    this.speed = options.speed ?? 210;
     this.pulseCooldown = 0;
+    this.isMoving = false;
+    this.facingAngle = 0;
+    this.animTime = 0;
+    this.strikeAnim = 0;
+    this.hitWall = false;
   }
 
   update(dt, input, worldBounds, events) {
@@ -24,21 +29,48 @@ export class Player {
       moveY *= inv;
     }
 
+    this.isMoving = moveX !== 0 || moveY !== 0;
+    if (this.isMoving) {
+      this.facingAngle = Math.atan2(moveY, moveX);
+      this.animTime += dt * 8;
+    } else {
+      this.animTime += dt * 2.5;
+    }
+
     this.vx = moveX * this.speed;
     this.vy = moveY * this.speed;
 
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    const nextX = this.x + this.vx * dt;
+    const nextY = this.y + this.vy * dt;
 
-    this.x = Math.min(Math.max(this.radius, this.x), worldBounds.width - this.radius);
-    this.y = Math.min(Math.max(this.radius, this.y), worldBounds.height - this.radius);
+    const minX = this.radius;
+    const maxX = worldBounds.width - this.radius;
+    const minY = this.radius;
+    const maxY = worldBounds.height - this.radius;
+
+    this.hitWall = false;
+    if (nextX < minX || nextX > maxX) {
+      this.vx = 0;
+      this.hitWall = true;
+    }
+    if (nextY < minY || nextY > maxY) {
+      this.vy = 0;
+      this.hitWall = true;
+    }
+
+    this.x = Math.min(Math.max(minX, nextX), maxX);
+    this.y = Math.min(Math.max(minY, nextY), maxY);
 
     if (this.pulseCooldown > 0) {
       this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
     }
+    if (this.strikeAnim > 0) {
+      this.strikeAnim = Math.max(0, this.strikeAnim - dt * 4);
+    }
 
     if (input.wasKeyPressed('KeyE') && this.pulseCooldown <= 0) {
       this.pulseCooldown = 0.2;
+      this.strikeAnim = 1;
       events?.emit('player:strike', { x: this.x, y: this.y });
     }
   }

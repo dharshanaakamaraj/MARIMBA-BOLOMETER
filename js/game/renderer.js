@@ -148,16 +148,38 @@ export class Renderer {
 
   _drawPlayer(player, theme, COLORS) {
     const { ctx } = this;
+    const pulse = Math.sin(player.animTime) * (player.isMoving ? 2.2 : 1.0);
+    const drawRadius = player.radius + pulse * 0.4;
+
     ctx.save();
     ctx.shadowColor = theme.accent;
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = player.isMoving ? 18 : 12;
+
+    if (player.strikeAnim > 0) {
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + (1 - player.strikeAnim) * 20, 0, Math.PI * 2);
+      ctx.strokeStyle = theme.barGlow;
+      ctx.globalAlpha = player.strikeAnim;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.arc(player.x, player.y, drawRadius, 0, Math.PI * 2);
     ctx.fillStyle = theme.accent;
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = COLORS.TEXT_PRIMARY;
     ctx.stroke();
+
+    // Directional indicator
+    const dirX = player.x + Math.cos(player.facingAngle) * (drawRadius - 4);
+    const dirY = player.y + Math.sin(player.facingAngle) * (drawRadius - 4);
+    ctx.beginPath();
+    ctx.arc(dirX, dirY, 3, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.TEXT_PRIMARY;
+    ctx.fill();
     ctx.restore();
   }
 

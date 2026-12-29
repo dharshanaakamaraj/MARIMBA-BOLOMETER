@@ -32,6 +32,7 @@ function init() {
   const selectLevel = (level) => {
     state = createInitialState(level);
     camera.setWorldBounds(level.width, level.height);
+    camera.snapTo(state.player);
     events.emit('level:changed', level);
   };
 

@@ -17,6 +17,12 @@ export class Camera {
     this._clamp();
   }
 
+  snapTo(target) {
+    this.x = target.x - this.viewportWidth / 2;
+    this.y = target.y - this.viewportHeight / 2;
+    this._clamp();
+  }
+
   follow(target, dt) {
     const targetX = target.x - this.viewportWidth / 2;
     const targetY = target.y - this.viewportHeight / 2;

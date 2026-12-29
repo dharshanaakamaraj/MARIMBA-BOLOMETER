@@ -403,8 +403,9 @@
 
     if (state.detectedCount >= state.heatSources.length && state.sensorNetwork.exitUnlocked) {
       state.mode = 'complete';
+      state.lastScore = MB.calculateScore ? MB.calculateScore(state) : 0;
       state.lastMatchFeedback = 'CHAMBER COMPLETE';
-      events?.emit('level:complete', state.level);
+      events?.emit('level:complete', { level: state.level, score: state.lastScore, state });
     }
   }
 

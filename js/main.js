@@ -13,8 +13,10 @@
     const events = new MB.EventBus();
     const input = new MB.InputHandler(canvas, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
     const levelManager = new MB.LevelManager();
+    const profileStore = new MB.ProfileStore();
     const settings = { screenShake: true, bpmRing: true };
     let state = MB.createInitialState(levelManager.getCurrentLevel(), { startInMenu: true, settings });
+    state.playerName = profileStore.data.name;
     const camera = new MB.Camera(
       CONFIG.CANVAS_WIDTH,
       CONFIG.CANVAS_HEIGHT,
@@ -25,6 +27,7 @@
 
     const loadChamber = (level, startInMenu = false) => {
       state = MB.createInitialState(level, { startInMenu, settings });
+      state.playerName = profileStore.data.name;
       camera.setWorldBounds(level.width, level.height);
       camera.snapTo(state.player);
       events.emit('level:changed', level);
@@ -39,6 +42,16 @@
         state.mode = 'how_to_play';
       } else if (action === 'settings') {
         state.mode = 'settings';
+      } else if (action === 'profile') {
+        const entered = window.prompt('Enter Player Name (2–20 chars):', profileStore.data.name);
+        if (entered !== null) {
+          const res = profileStore.register(entered);
+          if (res.valid) {
+            state.playerName = res.name;
+          } else {
+            window.alert(res.error);
+          }
+        }
       } else if (action === 'back_menu' || action === 'main_menu') {
         loadChamber(levelManager.getCurrentLevel(), true);
       } else if (action.startsWith('select_level:')) {
@@ -64,6 +77,15 @@
       if (settings.screenShake) {
         camera.shake(2.5, 0.1);
       }
+    });
+
+    events.on('level:complete', ({ level, score, state: completedState }) => {
+      const sensorActive = completedState.sensorNetwork.nodes.filter((n) => n.activated).length;
+      profileStore.recordCompletion({
+        levelId: level.id,
+        score,
+        objectivesCompleted: completedState.detectedCount + sensorActive,
+      });
     });
 
     events.on('player:fire', ({ x, y, angle }) => {

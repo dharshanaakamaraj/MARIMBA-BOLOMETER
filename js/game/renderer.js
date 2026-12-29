@@ -59,7 +59,7 @@
       this._drawVignette(w, h);
 
       if (state.mode === 'menu') {
-        this._drawMainMenu(w, h, theme, COLORS);
+        this._drawMainMenu(state, w, h, theme, COLORS);
       } else if (state.mode === 'level_select') {
         this._drawLevelSelect(w, h, theme, COLORS);
       } else if (state.mode === 'how_to_play') {
@@ -587,15 +587,17 @@
       ctx.restore();
     }
 
-    _drawMainMenu(w, h, theme, COLORS) {
-      const card = this._drawCard(w, h, 420, 340, 'MARIMBA BOLOMETER', 'ACOUSTIC THERMAL RESONANCE', theme, COLORS);
+    _drawMainMenu(state, w, h, theme, COLORS) {
+      const playerName = state.playerName ?? 'GUEST';
+      const card = this._drawCard(w, h, 420, 390, 'MARIMBA BOLOMETER', `PLAYER: ${playerName}`, theme, COLORS);
       const bw = 240;
-      const bh = 42;
+      const bh = 40;
       const bx = (w - bw) / 2;
-      this._drawButton(bx, card.y + 105, bw, bh, 'PLAY', 'play', theme, true);
-      this._drawButton(bx, card.y + 158, bw, bh, 'LEVEL SELECT', 'level_select', theme);
-      this._drawButton(bx, card.y + 211, bw, bh, 'HOW TO PLAY', 'how_to_play', theme);
-      this._drawButton(bx, card.y + 264, bw, bh, 'SETTINGS', 'settings', theme);
+      this._drawButton(bx, card.y + 102, bw, bh, 'PLAY', 'play', theme, true);
+      this._drawButton(bx, card.y + 152, bw, bh, 'LEVEL SELECT', 'level_select', theme);
+      this._drawButton(bx, card.y + 202, bw, bh, 'PROFILE', 'profile', theme);
+      this._drawButton(bx, card.y + 252, bw, bh, 'HOW TO PLAY', 'how_to_play', theme);
+      this._drawButton(bx, card.y + 302, bw, bh, 'SETTINGS', 'settings', theme);
     }
 
     _drawLevelSelect(w, h, theme, COLORS) {
@@ -675,7 +677,8 @@
     }
 
     _drawVictory(state, w, h, theme, COLORS) {
-      const sub = `${state.level.name} // ${state.timeRemaining.toFixed(1)}s LEFT`;
+      const score = state.lastScore ?? 0;
+      const sub = `${state.level.name} // SCORE: ${score} // ${state.timeRemaining.toFixed(1)}s LEFT`;
       const card = this._drawCard(w, h, 420, 290, 'VICTORY', sub, theme, COLORS);
       const bw = 220;
       const bh = 40;

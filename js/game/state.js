@@ -18,6 +18,9 @@ export function createInitialState(level) {
   return {
     mode: 'playing',
     elapsed: 0,
+    timeRemaining: activeLevel.timerSeconds ?? 90,
+    bpm: activeLevel.bpm ?? 90,
+    beatInterval: 60 / (activeLevel.bpm ?? 90),
     bolometerTemp: 293.15,
     level: activeLevel,
     player,
@@ -44,6 +47,7 @@ export function updateState(state, dt, input, camera, events) {
   if (state.mode === 'paused') return;
 
   state.elapsed += dt;
+  state.timeRemaining = Math.max(0, state.timeRemaining - dt);
   state.player.update(dt, input, state.level, events);
   camera?.follow(state.player, dt);
 

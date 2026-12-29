@@ -29,6 +29,29 @@ function init() {
   );
   const renderer = new Renderer(ctx);
 
+  const selectLevel = (level) => {
+    state = createInitialState(level);
+    camera.setWorldBounds(level.width, level.height);
+    events.emit('level:changed', level);
+  };
+
+  const selectorEl = document.getElementById('level-selector');
+  if (selectorEl) {
+    for (const lvl of levelManager.getAllLevels()) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = `L${lvl.id}`;
+      btn.title = `${lvl.name} (${lvl.timerSeconds}s, ${lvl.bpm} BPM)`;
+      btn.style.cssText =
+        'margin:0 3px;padding:2px 6px;background:#131822;color:#e6edf7;border:1px solid #252e3f;cursor:pointer;font:inherit;';
+      btn.addEventListener('click', () => {
+        const selected = levelManager.selectLevelById(lvl.id);
+        if (selected) selectLevel(selected);
+      });
+      selectorEl.appendChild(btn);
+    }
+  }
+
   events.on('bar:triggered', () => {
     camera.shake(2.5, 0.1);
   });
@@ -55,13 +78,9 @@ function init() {
     } else if (code === 'KeyP') {
       state.mode = state.mode === 'paused' ? 'playing' : 'paused';
     } else if (code === 'KeyN') {
-      const next = levelManager.nextLevel();
-      state = createInitialState(next);
-      camera.setWorldBounds(next.width, next.height);
+      selectLevel(levelManager.nextLevel());
     } else if (code === 'KeyR') {
-      const current = levelManager.getCurrentLevel();
-      state = createInitialState(current);
-      camera.setWorldBounds(current.width, current.height);
+      selectLevel(levelManager.getCurrentLevel());
     }
   });
 

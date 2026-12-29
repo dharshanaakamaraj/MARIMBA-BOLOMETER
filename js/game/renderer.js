@@ -109,7 +109,11 @@ export class Renderer {
 
     ctx.textAlign = 'right';
     ctx.fillStyle = COLORS.ACCENT_CYAN;
-    ctx.fillText(`BOLOMETER: ${state.bolometerTemp.toFixed(2)} K // ${fps} FPS`, w - 28, 34);
+    ctx.fillText(
+      `TIME: ${state.timeRemaining.toFixed(1)}s // ${state.bpm} BPM // ${state.bolometerTemp.toFixed(2)} K // ${fps} FPS`,
+      w - 28,
+      34
+    );
 
     if (state.mode === 'paused') {
       ctx.fillStyle = 'rgba(11, 14, 20, 0.65)';

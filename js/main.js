@@ -13,7 +13,8 @@
     const events = new MB.EventBus();
     const input = new MB.InputHandler(canvas, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
     const levelManager = new MB.LevelManager();
-    let state = MB.createInitialState(levelManager.getCurrentLevel(), { startInMenu: true });
+    const settings = { screenShake: true, bpmRing: true };
+    let state = MB.createInitialState(levelManager.getCurrentLevel(), { startInMenu: true, settings });
     const camera = new MB.Camera(
       CONFIG.CANVAS_WIDTH,
       CONFIG.CANVAS_HEIGHT,
@@ -22,15 +23,47 @@
     );
     const renderer = new MB.Renderer(ctx);
 
-    const selectLevel = (level) => {
-      state = MB.createInitialState(level, { startInMenu: false });
+    const loadChamber = (level, startInMenu = false) => {
+      state = MB.createInitialState(level, { startInMenu, settings });
       camera.setWorldBounds(level.width, level.height);
       camera.snapTo(state.player);
       events.emit('level:changed', level);
     };
 
+    const handleAction = (action) => {
+      if (action === 'play') {
+        loadChamber(levelManager.getCurrentLevel(), false);
+      } else if (action === 'level_select') {
+        state.mode = 'level_select';
+      } else if (action === 'how_to_play') {
+        state.mode = 'how_to_play';
+      } else if (action === 'settings') {
+        state.mode = 'settings';
+      } else if (action === 'back_menu' || action === 'main_menu') {
+        loadChamber(levelManager.getCurrentLevel(), true);
+      } else if (action.startsWith('select_level:')) {
+        const id = Number(action.split(':')[1]);
+        const lvl = levelManager.selectLevelById(id);
+        if (lvl) loadChamber(lvl, false);
+      } else if (action === 'toggle_shake') {
+        settings.screenShake = !settings.screenShake;
+      } else if (action === 'toggle_bpm_ring') {
+        settings.bpmRing = !settings.bpmRing;
+      } else if (action === 'pause') {
+        if (state.mode === 'playing') state.mode = 'paused';
+      } else if (action === 'resume') {
+        if (state.mode === 'paused') state.mode = 'playing';
+      } else if (action === 'retry' || action === 'restart') {
+        loadChamber(levelManager.getCurrentLevel(), false);
+      } else if (action === 'next_level') {
+        loadChamber(levelManager.nextLevel(), false);
+      }
+    };
+
     events.on('bar:triggered', () => {
-      camera.shake(2.5, 0.1);
+      if (settings.screenShake) {
+        camera.shake(2.5, 0.1);
+      }
     });
 
     events.on('player:fire', ({ x, y, angle }) => {
@@ -39,9 +72,11 @@
 
     input.onKeyPress((code, key) => {
       if (state.mode === 'menu') {
-        if (code === 'Enter' || code === 'Space') {
-          state.mode = 'playing';
-        }
+        if (code === 'Enter' || code === 'Space') handleAction('play');
+        return;
+      }
+      if (state.mode === 'level_select' || state.mode === 'how_to_play' || state.mode === 'settings') {
+        if (code === 'Escape') handleAction('back_menu');
         return;
       }
 
@@ -55,22 +90,22 @@
       } else if (code === 'KeyE') {
         state.pitchSystem.cycleNext();
         events.emit('pitch:changed', state.pitchSystem.getActivePitch());
-      } else if (code === 'KeyP') {
-        state.mode = state.mode === 'paused' ? 'playing' : 'paused';
+      } else if (code === 'KeyP' || code === 'Escape') {
+        if (state.mode === 'playing') handleAction('pause');
+        else if (state.mode === 'paused') handleAction('resume');
       } else if (code === 'KeyN') {
-        selectLevel(levelManager.nextLevel());
+        handleAction('next_level');
       } else if (code === 'KeyR') {
-        selectLevel(levelManager.getCurrentLevel());
+        handleAction('restart');
       }
     });
 
     const loop = new MB.GameLoop(
       (dt) => {
-        if (state.mode === 'menu' && input.pointer.justPressed) {
-          const btn = renderer.playButtonRect;
-          const { x, y } = input.pointer;
-          if (x >= btn.x && x <= btn.x + btn.width && y >= btn.y && y <= btn.y + btn.height) {
-            state.mode = 'playing';
+        if (input.pointer.justPressed) {
+          const btn = renderer.getClickedButton(input.pointer.x, input.pointer.y);
+          if (btn) {
+            handleAction(btn.action);
             input.pointer.justPressed = false;
           }
         }

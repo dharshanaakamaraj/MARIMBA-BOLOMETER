@@ -105,6 +105,7 @@
 
     return {
       mode: options.startInMenu ? 'menu' : 'playing',
+      settings: options.settings ?? { screenShake: true, bpmRing: true },
       elapsed: 0,
       timeRemaining: activeLevel.timerSeconds ?? 90,
       bpm: activeLevel.bpm ?? 90,
@@ -160,8 +161,8 @@
   }
 
   function updateState(state, dt, input, camera, events) {
-    if (state.mode === 'menu' || state.mode === 'paused' || state.mode === 'failed' || state.mode === 'complete') {
-      if (state.mode === 'menu') {
+    if (state.mode !== 'playing') {
+      if (state.mode === 'menu' || state.mode === 'level_select' || state.mode === 'how_to_play' || state.mode === 'settings') {
         state.elapsed += dt;
       }
       return;

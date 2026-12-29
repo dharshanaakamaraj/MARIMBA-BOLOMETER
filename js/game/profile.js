@@ -44,6 +44,7 @@
         bestScores: {},
         completedLevels: [],
         totalObjectives: 0,
+        leaderboard: [],
         updatedAt: null,
       };
     }
@@ -81,7 +82,7 @@
       return { valid: true, name: check.name, error: '' };
     }
 
-    recordCompletion({ levelId, score, objectivesCompleted }) {
+    recordCompletion({ levelId, levelName, score, completionTime, objectivesCompleted }) {
       const prevBest = this.data.bestScores[levelId] ?? 0;
       if (score > prevBest) {
         this.data.bestScores[levelId] = score;
@@ -91,8 +92,26 @@
       }
       this.data.totalScore += score;
       this.data.totalObjectives += objectivesCompleted;
+
+      if (!Array.isArray(this.data.leaderboard)) {
+        this.data.leaderboard = [];
+      }
+      this.data.leaderboard.push({
+        name: this.data.name,
+        levelId,
+        levelName: levelName ?? `LEVEL ${levelId}`,
+        score,
+        completionTime: Number((completionTime ?? 0).toFixed(1)),
+      });
+      this.data.leaderboard.sort((a, b) => b.score - a.score || a.completionTime - b.completionTime);
+      this.data.leaderboard = this.data.leaderboard.slice(0, 10);
+
       this.save();
       return this.data;
+    }
+
+    getLeaderboard(limit = 6) {
+      return (this.data.leaderboard ?? []).slice(0, limit);
     }
   }
 

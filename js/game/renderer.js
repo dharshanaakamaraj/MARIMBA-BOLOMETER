@@ -62,12 +62,17 @@
         this._drawMainMenu(state, w, h, theme, COLORS);
       } else if (state.mode === 'level_select') {
         this._drawLevelSelect(w, h, theme, COLORS);
+      } else if (state.mode === 'scoreboard') {
+        this._drawScoreboard(state, w, h, theme, COLORS);
       } else if (state.mode === 'how_to_play') {
         this._drawHowToPlay(w, h, theme, COLORS);
       } else if (state.mode === 'settings') {
         this._drawSettings(state, w, h, theme, COLORS);
       } else {
         this._drawCompactHud(state, w, theme, COLORS);
+        if (state.mode === 'playing' && state.settings?.touchControls) {
+          this._drawTouchControls(w, h, theme);
+        }
         if (state.mode === 'paused') {
           this._drawPauseMenu(w, h, theme, COLORS);
         } else if (state.mode === 'failed') {
@@ -589,15 +594,54 @@
 
     _drawMainMenu(state, w, h, theme, COLORS) {
       const playerName = state.playerName ?? 'GUEST';
-      const card = this._drawCard(w, h, 420, 390, 'MARIMBA BOLOMETER', `PLAYER: ${playerName}`, theme, COLORS);
+      const card = this._drawCard(w, h, 420, 420, 'MARIMBA BOLOMETER', `PLAYER: ${playerName}`, theme, COLORS);
       const bw = 240;
-      const bh = 40;
+      const bh = 38;
       const bx = (w - bw) / 2;
-      this._drawButton(bx, card.y + 102, bw, bh, 'PLAY', 'play', theme, true);
-      this._drawButton(bx, card.y + 152, bw, bh, 'LEVEL SELECT', 'level_select', theme);
-      this._drawButton(bx, card.y + 202, bw, bh, 'PROFILE', 'profile', theme);
-      this._drawButton(bx, card.y + 252, bw, bh, 'HOW TO PLAY', 'how_to_play', theme);
-      this._drawButton(bx, card.y + 302, bw, bh, 'SETTINGS', 'settings', theme);
+      this._drawButton(bx, card.y + 96, bw, bh, 'PLAY', 'play', theme, true);
+      this._drawButton(bx, card.y + 144, bw, bh, 'LEVEL SELECT', 'level_select', theme);
+      this._drawButton(bx, card.y + 192, bw, bh, 'SCOREBOARD', 'scoreboard', theme);
+      this._drawButton(bx, card.y + 240, bw, bh, 'PROFILE', 'profile', theme);
+      this._drawButton(bx, card.y + 288, bw, bh, 'HOW TO PLAY', 'how_to_play', theme);
+      this._drawButton(bx, card.y + 336, bw, bh, 'SETTINGS', 'settings', theme);
+    }
+
+    _drawScoreboard(state, w, h, theme, COLORS) {
+      const card = this._drawCard(w, h, 560, 380, 'SCOREBOARD', 'TOP PERFORMANCES', theme, COLORS);
+      const { ctx } = this;
+      const entries = state.leaderboard ?? [];
+
+      ctx.save();
+      ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillStyle = theme.accent;
+      ctx.textAlign = 'left';
+      ctx.fillText('RANK  PLAYER', card.x + 36, card.y + 112);
+      ctx.textAlign = 'center';
+      ctx.fillText('CHAMBER', card.x + 310, card.y + 112);
+      ctx.textAlign = 'right';
+      ctx.fillText('SCORE   TIME', card.x + card.width - 36, card.y + 112);
+
+      ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      if (entries.length === 0) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = COLORS.TEXT_MUTED;
+        ctx.fillText('NO COMPLETED CHAMBERS YET', w / 2, card.y + 185);
+      } else {
+        entries.slice(0, 6).forEach((entry, idx) => {
+          const ry = card.y + 142 + idx * 28;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = idx === 0 ? theme.barGlow : COLORS.TEXT_PRIMARY;
+          ctx.fillText(`#${idx + 1}    ${entry.name}`, card.x + 36, ry);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COLORS.TEXT_MUTED;
+          ctx.fillText(`L${entry.levelId}`, card.x + 310, ry);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = COLORS.TEXT_PRIMARY;
+          ctx.fillText(`${entry.score}   ${entry.completionTime.toFixed(1)}s`, card.x + card.width - 36, ry);
+        });
+      }
+      ctx.restore();
+      this._drawButton((w - 160) / 2, card.y + 324, 160, 38, 'BACK', 'back_menu', theme, true);
     }
 
     _drawLevelSelect(w, h, theme, COLORS) {
@@ -643,15 +687,28 @@
     }
 
     _drawSettings(state, w, h, theme, COLORS) {
-      const card = this._drawCard(w, h, 440, 290, 'SETTINGS', 'AUDIO & VISUAL OPTIONS', theme, COLORS);
+      const card = this._drawCard(w, h, 440, 340, 'SETTINGS', 'AUDIO & VISUAL OPTIONS', theme, COLORS);
       const bw = 280;
-      const bh = 42;
+      const bh = 40;
       const bx = (w - bw) / 2;
       const shakeLabel = `SCREEN SHAKE: ${state.settings?.screenShake !== false ? 'ON' : 'OFF'}`;
       const bpmLabel = `BPM PULSE RING: ${state.settings?.bpmRing !== false ? 'ON' : 'OFF'}`;
-      this._drawButton(bx, card.y + 106, bw, bh, shakeLabel, 'toggle_shake', theme);
-      this._drawButton(bx, card.y + 160, bw, bh, bpmLabel, 'toggle_bpm_ring', theme);
-      this._drawButton((w - 160) / 2, card.y + 224, 160, 38, 'BACK', 'back_menu', theme, true);
+      const audioLabel = `SOUND & MUSIC: ${state.settings?.audioEnabled !== false ? 'ON' : 'OFF'}`;
+      const touchLabel = `TOUCH CONTROLS: ${state.settings?.touchControls ? 'ON' : 'OFF'}`;
+      this._drawButton(bx, card.y + 98, bw, bh, shakeLabel, 'toggle_shake', theme);
+      this._drawButton(bx, card.y + 146, bw, bh, bpmLabel, 'toggle_bpm_ring', theme);
+      this._drawButton(bx, card.y + 194, bw, bh, audioLabel, 'toggle_audio', theme);
+      this._drawButton(bx, card.y + 242, bw, bh, touchLabel, 'toggle_touch', theme);
+      this._drawButton((w - 160) / 2, card.y + 292, 160, 36, 'BACK', 'back_menu', theme, true);
+    }
+
+    _drawTouchControls(w, h, theme) {
+      this._drawButton(32, h - 96, 44, 44, '◀', 'touch_left', theme);
+      this._drawButton(128, h - 96, 44, 44, '▶', 'touch_right', theme);
+      this._drawButton(80, h - 144, 44, 44, '▲', 'touch_up', theme);
+      this._drawButton(80, h - 48, 44, 44, '▼', 'touch_down', theme);
+      this._drawButton(w - 156, h - 96, 64, 44, 'PITCH', 'touch_pitch', theme);
+      this._drawButton(w - 84, h - 96, 64, 44, 'FIRE', 'touch_fire', theme, true);
     }
 
     _drawPauseMenu(w, h, theme, COLORS) {

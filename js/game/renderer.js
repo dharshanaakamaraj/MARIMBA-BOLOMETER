@@ -33,6 +33,8 @@ export class Renderer {
     this._drawUnstableTiles(state);
     this._drawWorldBounds(state.level.width, state.level.height, theme.accent);
     this._drawBars(state, theme, COLORS);
+    this._drawDampeners(state);
+    this._drawHazards(state);
     this._drawSensorNetwork(state, COLORS);
     this._drawHeatSources(state, COLORS);
     this._drawPulses(state, theme);
@@ -169,6 +171,53 @@ export class Renderer {
       ctx.font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(bar.pitchId ?? bar.label, bar.x + bar.width / 2, y + bar.height - 14);
+    }
+  }
+
+  _drawDampeners(state) {
+    const { ctx } = this;
+    if (!state.dampeners) return;
+
+    for (const d of state.dampeners) {
+      ctx.save();
+      if (d.active) {
+        ctx.shadowColor = '#a855f7';
+        ctx.shadowBlur = d.absorbFlash > 0 ? 24 : 14;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.22)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#c084fc';
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(139, 155, 180, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawHazards(state) {
+    const { ctx } = this;
+    if (!state.hazards) return;
+
+    for (const h of state.hazards) {
+      ctx.save();
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -415,7 +464,8 @@ export class Renderer {
       ctx.fillStyle = '#f43f5e';
       ctx.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('FLOOR COLLAPSED — PRESS R TO RESTART', w / 2, CONFIG.CANVAS_HEIGHT / 2);
+      const reason = state.lastMatchFeedback || 'CHAMBER FAILED';
+      ctx.fillText(`${reason} — PRESS R TO RESTART`, w / 2, CONFIG.CANVAS_HEIGHT / 2);
     }
   }
 }

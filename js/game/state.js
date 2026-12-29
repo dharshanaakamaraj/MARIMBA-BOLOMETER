@@ -21,6 +21,8 @@ export function createInitialState(level) {
   const heatSources = createHeatSources(activeLevel);
   const sensorNetwork = createSensorNetworkForLevel(activeLevel);
   const unstableTiles = createUnstableTiles(activeLevel);
+  const dampeners = createDampeners(activeLevel);
+  const hazards = createHazards(activeLevel);
   const player = new Player(activeLevel.spawn.x, activeLevel.spawn.y);
 
   return {
@@ -41,9 +43,47 @@ export function createInitialState(level) {
     heatSources,
     sensorNetwork,
     unstableTiles,
+    dampeners,
+    hazards,
     pulses: [],
     waves: [],
   };
+}
+
+function createDampeners(level) {
+  const w = level.width ?? CONFIG.CANVAS_WIDTH;
+  const h = level.height ?? CONFIG.CANVAS_HEIGHT;
+  return [
+    { id: 1, x: Math.round(w * 0.36), y: Math.round(h * 0.5), radius: 24, active: false, absorbFlash: 0 },
+    { id: 2, x: Math.round(w * 0.68), y: Math.round(h * 0.35), radius: 24, active: false, absorbFlash: 0 },
+  ];
+}
+
+function createHazards(level) {
+  const w = level.width ?? CONFIG.CANVAS_WIDTH;
+  const h = level.height ?? CONFIG.CANVAS_HEIGHT;
+  return [
+    {
+      id: 1,
+      x: Math.round(w * 0.35),
+      y: Math.round(h * 0.62),
+      startX: Math.round(w * 0.25),
+      endX: Math.round(w * 0.55),
+      radius: 14,
+      speed: 95,
+      dir: 1,
+    },
+    {
+      id: 2,
+      x: Math.round(w * 0.72),
+      y: Math.round(h * 0.28),
+      startX: Math.round(w * 0.58),
+      endX: Math.round(w * 0.85),
+      radius: 14,
+      speed: 110,
+      dir: -1,
+    },
+  ];
 }
 
 function createUnstableTiles(level) {
@@ -122,6 +162,34 @@ export function updateState(state, dt, input, camera, events) {
   state.player.update(dt, input, state.level, events, camera);
   camera?.follow(state.player, dt);
 
+  const beatPhase = (state.elapsed / state.beatInterval) % 1;
+  const isOffBeat = beatPhase >= 0.5;
+  for (const d of state.dampeners) {
+    d.active = isOffBeat;
+    if (d.absorbFlash > 0) {
+      d.absorbFlash = Math.max(0, d.absorbFlash - dt * 2);
+    }
+  }
+
+  for (const h of state.hazards) {
+    h.x += h.speed * h.dir * dt;
+    if (h.x >= h.endX) {
+      h.x = h.endX;
+      h.dir = -1;
+    } else if (h.x <= h.startX) {
+      h.x = h.startX;
+      h.dir = 1;
+    }
+
+    const dist = Math.hypot(state.player.x - h.x, state.player.y - h.y);
+    if (dist <= state.player.radius + h.radius) {
+      state.mode = 'failed';
+      state.lastMatchFeedback = 'HAZARD HIT';
+      events?.emit('level:failed', { reason: 'HAZARD_HIT', hazard: h });
+      return;
+    }
+  }
+
   for (const tile of state.unstableTiles) {
     const onTile =
       state.player.x >= tile.x &&
@@ -187,6 +255,20 @@ export function updateState(state, dt, input, camera, events) {
     w.y += w.vy * dt;
     w.radius += dt * 42;
     w.alpha -= dt * 1.35;
+
+    let absorbed = false;
+    for (const d of state.dampeners) {
+      if (!d.active) continue;
+      if (Math.hypot(w.x - d.x, w.y - d.y) <= w.radius + d.radius) {
+        d.absorbFlash = 0.7;
+        state.lastMatchFeedback = 'WAVE ABSORBED (OFF-BEAT)';
+        events?.emit('wave:absorbed', { dampener: d, wave: w });
+        state.waves.splice(i, 1);
+        absorbed = true;
+        break;
+      }
+    }
+    if (absorbed) continue;
 
     for (const bar of state.bars) {
       if (w.hitBars.has(bar.index)) continue;

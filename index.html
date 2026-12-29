@@ -3,27 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MARIMBA BOLOMETER G0797</title>
+  <title>MARIMBA BOLOMETER</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <main class="viewport-shell">
-    <header class="hud-header">
-      <h1 class="project-title">MARIMBA BOLOMETER <span class="project-id">G0797</span></h1>
-      <div class="hud-status" id="hud-status">PHASE 1 // READY</div>
-    </header>
-
     <div class="canvas-frame">
-      <canvas id="game-canvas" width="960" height="576" aria-label="Marimba Bolometer G0797 Game Canvas"></canvas>
+      <canvas id="game-canvas" width="960" height="576" aria-label="Marimba Bolometer Game"></canvas>
     </div>
-
-    <footer class="hud-footer">
-      <span>960 × 576</span>
-      <div id="level-selector" aria-label="Level Selector"></div>
-      <span>1–7 BARS // WASD MOVE // E STRIKE // N NEXT</span>
-    </footer>
   </main>
 
-  <script type="module" src="js/main.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/engine/events.js"></script>
+  <script src="js/engine/loop.js"></script>
+  <script src="js/engine/input.js"></script>
+  <script src="js/engine/camera.js"></script>
+  <script src="js/game/pitch.js"></script>
+  <script src="js/game/sensors.js"></script>
+  <script src="js/game/player.js"></script>
+  <script src="js/game/levels.js"></script>
+  <script src="js/game/state.js"></script>
+  <script src="js/game/renderer.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

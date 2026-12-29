@@ -1,157 +1,162 @@
-function buildBars(count, startX, centerY, gap = 14, totalWidth = 700) {
-  const bars = [];
-  const barWidth = (totalWidth - gap * (count - 1)) / count;
-  for (let i = 0; i < count; i++) {
-    const barHeight = 210 - i * 16;
-    bars.push({
-      index: i,
-      label: String(i + 1),
-      x: startX + i * (barWidth + gap),
-      y: centerY - barHeight / 2,
-      width: barWidth,
-      height: barHeight,
-      energy: 0,
-      thermal: 0.15,
-    });
+(function (MB) {
+  function buildBars(count, startX, centerY, gap = 14, totalWidth = 700) {
+    const bars = [];
+    const barWidth = (totalWidth - gap * (count - 1)) / count;
+    for (let i = 0; i < count; i++) {
+      const barHeight = 210 - i * 16;
+      bars.push({
+        index: i,
+        label: String(i + 1),
+        x: startX + i * (barWidth + gap),
+        y: centerY - barHeight / 2,
+        width: barWidth,
+        height: barHeight,
+        energy: 0,
+        thermal: 0.15,
+      });
+    }
+    return bars;
   }
-  return bars;
-}
 
-export const LEVELS = [
-  {
-    id: 1,
-    name: 'CALIBRATION CHAMBER',
-    timerSeconds: 90,
-    bpm: 90,
-    width: 960,
-    height: 576,
-    targetTemp: 298.0,
-    unlocked: true,
-    theme: {
-      bgTop: '#0b1018',
-      bgBottom: '#121b29',
-      grid: 'rgba(34, 211, 238, 0.08)',
-      stageRing: 'rgba(245, 158, 11, 0.18)',
-      accent: '#22d3ee',
-      barGlow: '#f59e0b',
-      spotlight: 'rgba(34, 211, 238, 0.10)',
+  const LEVELS = [
+    {
+      id: 1,
+      name: 'RESONANCE CHAMBER',
+      timerSeconds: 90,
+      bpm: 90,
+      width: 960,
+      height: 576,
+      targetTemp: 298.0,
+      unlocked: true,
+      theme: {
+        bgTop: '#070d1a',
+        bgBottom: '#0d192e',
+        grid: 'rgba(34, 211, 238, 0.14)',
+        stageRing: 'rgba(20, 184, 166, 0.22)',
+        accent: '#2dd4bf',
+        barGlow: '#fbbf24',
+        spotlight: 'rgba(34, 211, 238, 0.12)',
+      },
+      spawn: { x: 480, y: 150 },
+      createBars: () => buildBars(7, 130, 360, 14, 700),
     },
-    spawn: { x: 480, y: 150 },
-    createBars: () => buildBars(7, 130, 360, 14, 700),
-  },
-  {
-    id: 2,
-    name: 'RESONANCE ARRAY',
-    timerSeconds: 80,
-    bpm: 96,
-    width: 1440,
-    height: 720,
-    targetTemp: 300.5,
-    unlocked: true,
-    theme: {
-      bgTop: '#0d0b1a',
-      bgBottom: '#191436',
-      grid: 'rgba(167, 139, 250, 0.09)',
-      stageRing: 'rgba(56, 189, 248, 0.2)',
-      accent: '#a78bfa',
-      barGlow: '#38bdf8',
-      spotlight: 'rgba(167, 139, 250, 0.12)',
+    {
+      id: 2,
+      name: 'RESONANCE ARRAY',
+      timerSeconds: 80,
+      bpm: 96,
+      width: 1440,
+      height: 720,
+      targetTemp: 300.5,
+      unlocked: true,
+      theme: {
+        bgTop: '#0d0b1a',
+        bgBottom: '#191436',
+        grid: 'rgba(167, 139, 250, 0.09)',
+        stageRing: 'rgba(56, 189, 248, 0.2)',
+        accent: '#a78bfa',
+        barGlow: '#38bdf8',
+        spotlight: 'rgba(167, 139, 250, 0.12)',
+      },
+      spawn: { x: 240, y: 200 },
+      createBars: () => buildBars(7, 220, 420, 28, 1000),
     },
-    spawn: { x: 240, y: 200 },
-    createBars: () => buildBars(7, 220, 420, 28, 1000),
-  },
-  {
-    id: 3,
-    name: 'THERMAL CASCADE',
-    timerSeconds: 70,
-    bpm: 100,
-    width: 1600,
-    height: 900,
-    targetTemp: 302.0,
-    unlocked: true,
-    theme: {
-      bgTop: '#160b0e',
-      bgBottom: '#291218',
-      grid: 'rgba(251, 146, 60, 0.09)',
-      stageRing: 'rgba(244, 63, 94, 0.22)',
-      accent: '#fb923c',
-      barGlow: '#f43f5e',
-      spotlight: 'rgba(251, 146, 60, 0.12)',
+    {
+      id: 3,
+      name: 'THERMAL CASCADE',
+      timerSeconds: 70,
+      bpm: 100,
+      width: 1600,
+      height: 900,
+      targetTemp: 302.0,
+      unlocked: true,
+      theme: {
+        bgTop: '#160b0e',
+        bgBottom: '#291218',
+        grid: 'rgba(251, 146, 60, 0.09)',
+        stageRing: 'rgba(244, 63, 94, 0.22)',
+        accent: '#fb923c',
+        barGlow: '#f43f5e',
+        spotlight: 'rgba(251, 146, 60, 0.12)',
+      },
+      spawn: { x: 200, y: 240 },
+      createBars: () => buildBars(7, 260, 520, 34, 1080),
     },
-    spawn: { x: 200, y: 240 },
-    createBars: () => buildBars(7, 260, 520, 34, 1080),
-  },
-  {
-    id: 4,
-    name: 'BOLOMETER CORE',
-    timerSeconds: 90,
-    bpm: 108,
-    width: 1800,
-    height: 1000,
-    targetTemp: 304.0,
-    unlocked: true,
-    theme: {
-      bgTop: '#071412',
-      bgBottom: '#0d2622',
-      grid: 'rgba(52, 211, 153, 0.09)',
-      stageRing: 'rgba(250, 204, 21, 0.18)',
-      accent: '#34d399',
-      barGlow: '#facc15',
-      spotlight: 'rgba(52, 211, 153, 0.12)',
+    {
+      id: 4,
+      name: 'BOLOMETER CORE',
+      timerSeconds: 90,
+      bpm: 108,
+      width: 1800,
+      height: 1000,
+      targetTemp: 304.0,
+      unlocked: true,
+      theme: {
+        bgTop: '#071412',
+        bgBottom: '#0d2622',
+        grid: 'rgba(52, 211, 153, 0.09)',
+        stageRing: 'rgba(250, 204, 21, 0.18)',
+        accent: '#34d399',
+        barGlow: '#facc15',
+        spotlight: 'rgba(52, 211, 153, 0.12)',
+      },
+      spawn: { x: 280, y: 260 },
+      createBars: () => buildBars(7, 320, 580, 40, 1160),
     },
-    spawn: { x: 280, y: 260 },
-    createBars: () => buildBars(7, 320, 580, 40, 1160),
-  },
-  {
-    id: 5,
-    name: 'HARMONIC SINGULARITY',
-    timerSeconds: 120,
-    bpm: 116,
-    width: 2048,
-    height: 1152,
-    targetTemp: 306.5,
-    unlocked: true,
-    theme: {
-      bgTop: '#12081c',
-      bgBottom: '#241038',
-      grid: 'rgba(232, 121, 249, 0.09)',
-      stageRing: 'rgba(251, 191, 36, 0.22)',
-      accent: '#e879f9',
-      barGlow: '#fbbf24',
-      spotlight: 'rgba(232, 121, 249, 0.13)',
+    {
+      id: 5,
+      name: 'HARMONIC SINGULARITY',
+      timerSeconds: 120,
+      bpm: 116,
+      width: 2048,
+      height: 1152,
+      targetTemp: 306.5,
+      unlocked: true,
+      theme: {
+        bgTop: '#12081c',
+        bgBottom: '#241038',
+        grid: 'rgba(232, 121, 249, 0.09)',
+        stageRing: 'rgba(251, 191, 36, 0.22)',
+        accent: '#e879f9',
+        barGlow: '#fbbf24',
+        spotlight: 'rgba(232, 121, 249, 0.13)',
+      },
+      spawn: { x: 320, y: 300 },
+      createBars: () => buildBars(7, 384, 660, 48, 1280),
     },
-    spawn: { x: 320, y: 300 },
-    createBars: () => buildBars(7, 384, 660, 48, 1280),
-  },
-];
+  ];
 
-export class LevelManager {
-  constructor(levels = LEVELS) {
-    this.levels = levels;
-    this.currentIndex = 0;
+  class LevelManager {
+    constructor(levels = LEVELS) {
+      this.levels = levels;
+      this.currentIndex = 0;
+    }
+
+    getAllLevels() {
+      return this.levels;
+    }
+
+    getCurrentLevel() {
+      return this.levels[this.currentIndex];
+    }
+
+    loadLevel(index) {
+      const clamped = ((index % this.levels.length) + this.levels.length) % this.levels.length;
+      this.currentIndex = clamped;
+      return this.getCurrentLevel();
+    }
+
+    selectLevelById(id) {
+      const idx = this.levels.findIndex((lvl) => lvl.id === id);
+      if (idx === -1) return null;
+      return this.loadLevel(idx);
+    }
+
+    nextLevel() {
+      return this.loadLevel(this.currentIndex + 1);
+    }
   }
 
-  getAllLevels() {
-    return this.levels;
-  }
-
-  getCurrentLevel() {
-    return this.levels[this.currentIndex];
-  }
-
-  loadLevel(index) {
-    const clamped = ((index % this.levels.length) + this.levels.length) % this.levels.length;
-    this.currentIndex = clamped;
-    return this.getCurrentLevel();
-  }
-
-  selectLevelById(id) {
-    const idx = this.levels.findIndex((lvl) => lvl.id === id);
-    if (idx === -1) return null;
-    return this.loadLevel(idx);
-  }
-
-  nextLevel() {
-    return this.loadLevel(this.currentIndex + 1);
-  }
-}
+  MB.LEVELS = LEVELS;
+  MB.LevelManager = LevelManager;
+})(window.MB = window.MB || {});

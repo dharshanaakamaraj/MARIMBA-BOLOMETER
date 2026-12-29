@@ -17,6 +17,7 @@ export function createInitialState(level) {
     ...bar,
     pitchId: bar.pitchId ?? PITCH_BANDS[i % PITCH_BANDS.length].id,
   }));
+  const heatSources = createHeatSources(activeLevel);
   const player = new Player(activeLevel.spawn.x, activeLevel.spawn.y);
 
   return {
@@ -31,11 +32,30 @@ export function createInitialState(level) {
     pitchSystem: new PitchSystem(),
     matchedHits: 0,
     mismatchedHits: 0,
+    detectedCount: 0,
     lastMatchFeedback: '',
     bars,
+    heatSources,
     pulses: [],
     waves: [],
   };
+}
+
+function createHeatSources(level) {
+  const w = level.width ?? CONFIG.CANVAS_WIDTH;
+  const h = level.height ?? CONFIG.CANVAS_HEIGHT;
+  return PITCH_BANDS.map((band, i) => ({
+    id: i + 1,
+    x: Math.round(w * (0.2 + i * 0.2)),
+    y: Math.round(h * (i % 2 === 0 ? 0.26 : 0.78)),
+    radius: 22,
+    pitchId: band.id,
+    color: band.color,
+    revealed: false,
+    activated: false,
+    glow: 0,
+    wrongHitFlash: 0,
+  }));
 }
 
 export function spawnThermalWave(state, x, y, angle, pitch) {
@@ -139,8 +159,35 @@ export function updateState(state, dt, input, camera, events) {
       }
     }
 
+    for (const source of state.heatSources) {
+      if (w.hitBars.has(`hs-${source.id}`)) continue;
+      const dist = Math.hypot(w.x - source.x, w.y - source.y);
+      if (dist <= w.radius + source.radius) {
+        w.hitBars.add(`hs-${source.id}`);
+        if (w.pitchId === source.pitchId) {
+          if (!source.activated) {
+            source.activated = true;
+            source.revealed = true;
+            source.glow = 1.0;
+            state.detectedCount++;
+            state.lastMatchFeedback = `HEAT SOURCE DETECTED: ${source.pitchId}`;
+            events?.emit('heatsource:detected', source);
+          }
+        } else if (!source.activated) {
+          source.wrongHitFlash = 0.6;
+          state.lastMatchFeedback = `WRONG PITCH (${w.pitchId})`;
+        }
+      }
+    }
+
     if (w.alpha <= 0) {
       state.waves.splice(i, 1);
+    }
+  }
+
+  for (const source of state.heatSources) {
+    if (source.wrongHitFlash > 0) {
+      source.wrongHitFlash = Math.max(0, source.wrongHitFlash - dt * 1.5);
     }
   }
 }

@@ -32,6 +32,7 @@ export class Renderer {
     this._drawGrid(state.level.width, state.level.height, theme.grid);
     this._drawWorldBounds(state.level.width, state.level.height, theme.accent);
     this._drawBars(state, theme, COLORS);
+    this._drawHeatSources(state, COLORS);
     this._drawPulses(state, theme);
     this._drawWaves(state, theme);
     this._drawPlayer(state.player, theme, COLORS);
@@ -130,6 +131,51 @@ export class Renderer {
       ctx.font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(bar.pitchId ?? bar.label, bar.x + bar.width / 2, y + bar.height - 14);
+    }
+  }
+
+  _drawHeatSources(state, COLORS) {
+    const { ctx } = this;
+    if (!state.heatSources) return;
+
+    for (const src of state.heatSources) {
+      if (src.activated && src.revealed) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 5 + src.id);
+        ctx.save();
+        ctx.shadowColor = src.color;
+        ctx.shadowBlur = 22 + pulse * 10;
+
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, src.radius + pulse * 4, 0, Math.PI * 2);
+        ctx.fillStyle = src.color;
+        ctx.globalAlpha = 0.28;
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, src.radius * 0.65, 0, Math.PI * 2);
+        ctx.fillStyle = src.color;
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = COLORS.TEXT_PRIMARY;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.TEXT_PRIMARY;
+        ctx.font = 'bold 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(src.pitchId, src.x, src.y + 4);
+        ctx.restore();
+      } else if (src.wrongHitFlash > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, src.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.globalAlpha = src.wrongHitFlash;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
@@ -241,7 +287,7 @@ export class Renderer {
     ctx.textAlign = 'right';
     ctx.fillStyle = theme.accent;
     ctx.fillText(
-      `TIME: ${state.timeRemaining.toFixed(1)}s // ${state.bpm} BPM // ${state.bolometerTemp.toFixed(2)} K // ${fps} FPS`,
+      `TIME: ${state.timeRemaining.toFixed(1)}s // ${state.bpm} BPM // HEAT: ${state.detectedCount}/${state.heatSources.length} // ${fps} FPS`,
       w - 28,
       34
     );

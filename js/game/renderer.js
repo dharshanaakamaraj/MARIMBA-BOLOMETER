@@ -8,29 +8,69 @@ export class Renderer {
   render(state, camera, fps = 60) {
     const { ctx } = this;
     const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h, COLORS } = CONFIG;
+    const theme = state.level.theme ?? {
+      bgTop: COLORS.BACKGROUND,
+      bgBottom: '#131b28',
+      grid: COLORS.GRID,
+      stageRing: 'rgba(245, 158, 11, 0.18)',
+      accent: COLORS.ACCENT_CYAN,
+      barGlow: COLORS.ACCENT_AMBER,
+      spotlight: 'rgba(34, 211, 238, 0.1)',
+    };
 
-    ctx.fillStyle = COLORS.BACKGROUND;
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, theme.bgTop);
+    bgGrad.addColorStop(1, theme.bgBottom);
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
     const offset = camera ? camera.getRenderOffset() : { x: 0, y: 0 };
 
     ctx.save();
     ctx.translate(offset.x, offset.y);
-    this._drawGrid(state.level.width, state.level.height, COLORS.GRID);
-    this._drawWorldBounds(state.level.width, state.level.height, COLORS.BAR_BORDER);
-    this._drawBars(state, COLORS);
-    this._drawPulses(state, COLORS);
-    this._drawPlayer(state.player, COLORS);
+    this._drawAmphitheater(state, theme);
+    this._drawGrid(state.level.width, state.level.height, theme.grid);
+    this._drawWorldBounds(state.level.width, state.level.height, theme.accent);
+    this._drawBars(state, theme, COLORS);
+    this._drawPulses(state, theme);
+    this._drawPlayer(state.player, theme, COLORS);
     ctx.restore();
 
-    this._drawHud(state, w, COLORS, fps);
+    this._drawVignette(w, h);
+    this._drawHud(state, w, theme, COLORS, fps);
+  }
+
+  _drawAmphitheater(state, theme) {
+    const { ctx } = this;
+    const cx = state.level.width / 2;
+    const cy = state.level.height * 0.56;
+    const beatPhase = (state.elapsed / (state.beatInterval || 0.6)) % 1;
+    const pulse = 0.5 + 0.5 * Math.sin(beatPhase * Math.PI * 2);
+
+    const spot = ctx.createRadialGradient(cx, cy, 30, cx, cy, Math.max(state.level.width, state.level.height) * 0.55);
+    spot.addColorStop(0, theme.spotlight);
+    spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, state.level.width, state.level.height);
+
+    ctx.save();
+    for (let i = 1; i <= 5; i++) {
+      const rx = 180 + i * 110 + pulse * 4;
+      const ry = 100 + i * 62 + pulse * 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.strokeStyle = theme.stageRing;
+      ctx.lineWidth = i === 1 ? 2 : 1;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   _drawGrid(w, h, color) {
     const { ctx } = this;
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
-    const step = 32;
+    const step = 40;
 
     ctx.beginPath();
     for (let x = step; x < w; x += step) {
@@ -47,25 +87,43 @@ export class Renderer {
   _drawWorldBounds(w, h, color) {
     const { ctx } = this;
     ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.35;
     ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, w - 2, h - 2);
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+    ctx.globalAlpha = 1;
   }
 
-  _drawBars(state, COLORS) {
+  _drawBars(state, theme, COLORS) {
     const { ctx } = this;
     for (const bar of state.bars) {
-      const lift = bar.energy * 6;
+      const lift = bar.energy * 7;
       const y = bar.y - lift;
+
+      // Resonator tube shadow underneath
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.fillRect(bar.x + 6, bar.y + bar.height - 6, bar.width - 12, 18);
+
+      ctx.save();
+      if (bar.energy > 0.05) {
+        ctx.shadowColor = theme.barGlow;
+        ctx.shadowBlur = 18 * bar.energy;
+      }
 
       ctx.fillStyle = COLORS.BAR_BASE;
       ctx.fillRect(bar.x, y, bar.width, bar.height);
 
-      ctx.fillStyle = `rgba(245, 158, 11, ${0.15 + bar.thermal * 0.65})`;
+      const barGrad = ctx.createLinearGradient(bar.x, y, bar.x, y + bar.height);
+      barGrad.addColorStop(0, theme.barGlow);
+      barGrad.addColorStop(1, theme.accent);
+      ctx.globalAlpha = 0.18 + bar.thermal * 0.62;
+      ctx.fillStyle = barGrad;
       ctx.fillRect(bar.x + 4, y + 4, bar.width - 8, bar.height - 8);
+      ctx.globalAlpha = 1;
 
-      ctx.strokeStyle = bar.energy > 0.05 ? COLORS.ACCENT_AMBER : COLORS.BAR_BORDER;
+      ctx.strokeStyle = bar.energy > 0.05 ? theme.barGlow : COLORS.BAR_BORDER;
       ctx.lineWidth = bar.energy > 0.05 ? 2 : 1;
       ctx.strokeRect(bar.x, y, bar.width, bar.height);
+      ctx.restore();
 
       ctx.fillStyle = COLORS.TEXT_PRIMARY;
       ctx.font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -74,29 +132,45 @@ export class Renderer {
     }
   }
 
-  _drawPulses(state, COLORS) {
+  _drawPulses(state, theme) {
     const { ctx } = this;
     for (const p of state.pulses) {
+      ctx.save();
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(34, 211, 238, ${p.alpha})`;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = theme.accent;
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.restore();
     }
   }
 
-  _drawPlayer(player, COLORS) {
+  _drawPlayer(player, theme, COLORS) {
     const { ctx } = this;
+    ctx.save();
+    ctx.shadowColor = theme.accent;
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-    ctx.fillStyle = COLORS.ACCENT_CYAN;
+    ctx.fillStyle = theme.accent;
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = COLORS.TEXT_PRIMARY;
     ctx.stroke();
+    ctx.restore();
   }
 
-  _drawHud(state, w, COLORS, fps) {
+  _drawVignette(w, h) {
+    const { ctx } = this;
+    const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  _drawHud(state, w, theme, COLORS, fps) {
     const { ctx } = this;
     ctx.fillStyle = COLORS.TEXT_MUTED;
     ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -108,7 +182,7 @@ export class Renderer {
     );
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = COLORS.ACCENT_CYAN;
+    ctx.fillStyle = theme.accent;
     ctx.fillText(
       `TIME: ${state.timeRemaining.toFixed(1)}s // ${state.bpm} BPM // ${state.bolometerTemp.toFixed(2)} K // ${fps} FPS`,
       w - 28,
@@ -118,7 +192,7 @@ export class Renderer {
     if (state.mode === 'paused') {
       ctx.fillStyle = 'rgba(11, 14, 20, 0.65)';
       ctx.fillRect(0, 0, w, CONFIG.CANVAS_HEIGHT);
-      ctx.fillStyle = COLORS.ACCENT_AMBER;
+      ctx.fillStyle = theme.barGlow;
       ctx.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillText('PAUSED (PRESS P TO RESUME)', w / 2, CONFIG.CANVAS_HEIGHT / 2);

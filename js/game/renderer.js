@@ -30,6 +30,7 @@ export class Renderer {
     ctx.translate(offset.x, offset.y);
     this._drawAmphitheater(state, theme);
     this._drawGrid(state.level.width, state.level.height, theme.grid);
+    this._drawUnstableTiles(state);
     this._drawWorldBounds(state.level.width, state.level.height, theme.accent);
     this._drawBars(state, theme, COLORS);
     this._drawSensorNetwork(state, COLORS);
@@ -85,6 +86,42 @@ export class Renderer {
       ctx.lineTo(w, y);
     }
     ctx.stroke();
+  }
+
+  _drawUnstableTiles(state) {
+    const { ctx } = this;
+    if (!state.unstableTiles) return;
+
+    for (const tile of state.unstableTiles) {
+      ctx.save();
+      if (tile.state === 'collapsed') {
+        ctx.fillStyle = 'rgba(5, 7, 11, 0.92)';
+        ctx.fillRect(tile.x, tile.y, tile.width, tile.height);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(tile.x, tile.y, tile.width, tile.height);
+      } else {
+        const shakeX = tile.state === 'crumbling' ? Math.sin(state.elapsed * 45) * 3 : 0;
+        const shakeY = tile.state === 'crumbling' ? Math.cos(state.elapsed * 38) * 2 : 0;
+        const x = tile.x + shakeX;
+        const y = tile.y + shakeY;
+
+        ctx.fillStyle =
+          tile.state === 'crumbling' ? 'rgba(244, 63, 94, 0.25)' : 'rgba(245, 158, 11, 0.12)';
+        ctx.fillRect(x, y, tile.width, tile.height);
+
+        ctx.strokeStyle = tile.state === 'crumbling' ? '#f43f5e' : 'rgba(245, 158, 11, 0.5)';
+        ctx.lineWidth = tile.state === 'crumbling' ? 2 : 1;
+        ctx.strokeRect(x, y, tile.width, tile.height);
+
+        if (tile.state === 'crumbling') {
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(x + 4, y + tile.height - 8, (tile.width - 8) * (tile.timer / 2.0), 4);
+        }
+      }
+      ctx.restore();
+    }
   }
 
   _drawWorldBounds(w, h, color) {
@@ -372,6 +409,13 @@ export class Renderer {
       ctx.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillText('PAUSED (PRESS P TO RESUME)', w / 2, CONFIG.CANVAS_HEIGHT / 2);
+    } else if (state.mode === 'failed') {
+      ctx.fillStyle = 'rgba(11, 14, 20, 0.75)';
+      ctx.fillRect(0, 0, w, CONFIG.CANVAS_HEIGHT);
+      ctx.fillStyle = '#f43f5e';
+      ctx.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('FLOOR COLLAPSED — PRESS R TO RESTART', w / 2, CONFIG.CANVAS_HEIGHT / 2);
     }
   }
 }

@@ -20,6 +20,7 @@ export function createInitialState(level) {
   }));
   const heatSources = createHeatSources(activeLevel);
   const sensorNetwork = createSensorNetworkForLevel(activeLevel);
+  const unstableTiles = createUnstableTiles(activeLevel);
   const player = new Player(activeLevel.spawn.x, activeLevel.spawn.y);
 
   return {
@@ -39,9 +40,30 @@ export function createInitialState(level) {
     bars,
     heatSources,
     sensorNetwork,
+    unstableTiles,
     pulses: [],
     waves: [],
   };
+}
+
+function createUnstableTiles(level) {
+  const w = level.width ?? CONFIG.CANVAS_WIDTH;
+  const h = level.height ?? CONFIG.CANVAS_HEIGHT;
+  const positions = [
+    { x: Math.round(w * 0.3), y: Math.round(h * 0.45) },
+    { x: Math.round(w * 0.5), y: Math.round(h * 0.32) },
+    { x: Math.round(w * 0.5), y: Math.round(h * 0.68) },
+    { x: Math.round(w * 0.72), y: Math.round(h * 0.45) },
+  ];
+  return positions.map((pos, i) => ({
+    id: i + 1,
+    x: pos.x - 28,
+    y: pos.y - 28,
+    width: 56,
+    height: 56,
+    state: 'intact',
+    timer: 2.0,
+  }));
 }
 
 function createHeatSources(level) {
@@ -93,12 +115,37 @@ export function triggerBar(state, index, events) {
 }
 
 export function updateState(state, dt, input, camera, events) {
-  if (state.mode === 'paused') return;
+  if (state.mode === 'paused' || state.mode === 'failed') return;
 
   state.elapsed += dt;
   state.timeRemaining = Math.max(0, state.timeRemaining - dt);
   state.player.update(dt, input, state.level, events, camera);
   camera?.follow(state.player, dt);
+
+  for (const tile of state.unstableTiles) {
+    const onTile =
+      state.player.x >= tile.x &&
+      state.player.x <= tile.x + tile.width &&
+      state.player.y >= tile.y &&
+      state.player.y <= tile.y + tile.height;
+
+    if (tile.state === 'intact' && onTile) {
+      tile.state = 'crumbling';
+      tile.timer = 2.0;
+      events?.emit('tile:crumbling', tile);
+    } else if (tile.state === 'crumbling') {
+      tile.timer = Math.max(0, tile.timer - dt);
+      if (tile.timer <= 0) {
+        tile.state = 'collapsed';
+        events?.emit('tile:collapsed', tile);
+      }
+    } else if (tile.state === 'collapsed' && onTile) {
+      state.mode = 'failed';
+      state.lastMatchFeedback = 'FLOOR COLLAPSED';
+      events?.emit('level:failed', { reason: 'FLOOR_COLLAPSED', tile });
+      return;
+    }
+  }
 
   if (input.pointer.justPressed) {
     const worldPos = camera ? camera.screenToWorld(input.pointer.x, input.pointer.y) : input.pointer;

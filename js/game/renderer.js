@@ -32,6 +32,7 @@ export class Renderer {
     this._drawGrid(state.level.width, state.level.height, theme.grid);
     this._drawWorldBounds(state.level.width, state.level.height, theme.accent);
     this._drawBars(state, theme, COLORS);
+    this._drawSensorNetwork(state, COLORS);
     this._drawHeatSources(state, COLORS);
     this._drawPulses(state, theme);
     this._drawWaves(state, theme);
@@ -131,6 +132,48 @@ export class Renderer {
       ctx.font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(bar.pitchId ?? bar.label, bar.x + bar.width / 2, y + bar.height - 14);
+    }
+  }
+
+  _drawSensorNetwork(state, COLORS) {
+    const { ctx } = this;
+    const net = state.sensorNetwork;
+    if (!net) return;
+
+    for (const link of net.links) {
+      const fromNode = net.nodeMap.get(link.from);
+      const toNode = net.nodeMap.get(link.to);
+      if (!fromNode || !toNode) continue;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(fromNode.x, fromNode.y);
+      ctx.lineTo(toNode.x, toNode.y);
+      ctx.strokeStyle = fromNode.activated ? toNode.color : 'rgba(139, 155, 180, 0.25)';
+      ctx.lineWidth = fromNode.activated ? 2.5 : 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const node of net.nodes) {
+      ctx.save();
+      if (node.activated) {
+        ctx.shadowColor = node.color;
+        ctx.shadowBlur = 16;
+      }
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+      ctx.fillStyle = node.activated ? node.color : 'rgba(19, 24, 34, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = node.isMaster ? 2.5 : 1.5;
+      ctx.strokeStyle = node.flash > 0 ? '#f43f5e' : node.color;
+      ctx.stroke();
+
+      ctx.fillStyle = node.activated ? '#0b0e14' : COLORS.TEXT_PRIMARY;
+      ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(node.isMaster ? 'M' : node.pitchId, node.x, node.y + 3);
+      ctx.restore();
     }
   }
 

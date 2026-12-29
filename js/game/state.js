@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { Player } from './player.js';
 import { PITCH_BANDS, PitchSystem } from './pitch.js';
+import { createSensorNetworkForLevel } from './sensors.js';
 
 export function createInitialState(level) {
   const activeLevel = level ?? {
@@ -18,6 +19,7 @@ export function createInitialState(level) {
     pitchId: bar.pitchId ?? PITCH_BANDS[i % PITCH_BANDS.length].id,
   }));
   const heatSources = createHeatSources(activeLevel);
+  const sensorNetwork = createSensorNetworkForLevel(activeLevel);
   const player = new Player(activeLevel.spawn.x, activeLevel.spawn.y);
 
   return {
@@ -36,6 +38,7 @@ export function createInitialState(level) {
     lastMatchFeedback: '',
     bars,
     heatSources,
+    sensorNetwork,
     pulses: [],
     waves: [],
   };
@@ -180,8 +183,34 @@ export function updateState(state, dt, input, camera, events) {
       }
     }
 
+    for (const node of state.sensorNetwork.nodes) {
+      if (w.hitBars.has(`sn-${node.id}`)) continue;
+      const dist = Math.hypot(w.x - node.x, w.y - node.y);
+      if (dist <= w.radius + node.radius) {
+        w.hitBars.add(`sn-${node.id}`);
+        const res = state.sensorNetwork.tryActivate(node.id, w.pitchId);
+        if (res.ok) {
+          state.lastMatchFeedback = res.exitUnlocked
+            ? 'MASTER NODE ACTIVE // EXIT UNLOCKED'
+            : `SENSOR ${node.id} ACTIVE`;
+          events?.emit('sensor:activated', node);
+          if (res.exitUnlocked) {
+            events?.emit('exit:unlocked', state.level);
+          }
+        } else if (res.reason === 'DEPENDENCY_LOCKED') {
+          state.lastMatchFeedback = `${node.id} LOCKED (NEED PREV)`;
+        }
+      }
+    }
+
     if (w.alpha <= 0) {
       state.waves.splice(i, 1);
+    }
+  }
+
+  for (const node of state.sensorNetwork.nodes) {
+    if (node.flash > 0) {
+      node.flash = Math.max(0, node.flash - dt * 1.5);
     }
   }
 
